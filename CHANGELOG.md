@@ -22,6 +22,27 @@ Todas as mudanÃƒÂ§as notÃƒÂ¡veis neste projeto.
 
 
 
+## [5.7.0] — 2026-11-29
+
+### Adicionado
+
+- **Dados estáticos da ClashKingAssets v2.6.2** — bundle sincronizado com Town Hall 19, 112 tropas (inclui squads e Totem Thrower), 43 equipamentos (Portal Pendant), 21 feitiços (Heroic Spell), 12 pets, 3 guardians e as novas seções `emotes` e `star_bonus`
+- **`scripts/sync_static_data.py`** — sincronização reprodutível a partir de um checkout da ClashKingAssets, com mesclagem por `_id` (itens novos vencem; itens antigos removidos na origem são preservados), regeneração do agregado `static_data.json` e modo `--check` para CI
+- **Assets novos do jogo** — retratos atualizados de tropas/heróis/pets, níveis de construções do TH19, novas construções (Squad Barracks, Spiky Tower, Crafting Station, Guardian Shrine, Helper Hut, Sour Elixir Cauldron), emotes, efeitos sonoros (`sfx/`) e os 8 backgrounds de CWL em `leagues/cwl-backgrounds/`
+- **`abilities.json` e `sfx.json`** — dados de habilidades e catálogo de sons disponíveis em `static/assets/static_data/`
+
+### Alterado
+
+- **`upgrade_tracker` orientado a dados estáticos** — o nível máximo por Town Hall agora vem de `required_townhall` (com fallback para a tabela hardcoded), cobrindo TH19 automaticamente e future-proofing contra novos THs
+- **Custos e tempos reais** — buildings usam `build_cost`/`build_time` e tropas/feitiços/heróis/pets usam `upgrade_cost`/`upgrade_time` do static data, com o recurso correto (Gold, Elixir ou Dark Elixir); as tabelas antigas continuam como fallback
+- **`_BUILDING_COST_TABLE`** — adicionada a entrada do Town Hall 19 (27M de ouro, 1.123.200s)
+- **README e docs** — bundle descrito como ~496 MB / 4600+ arquivos, instruções para a versão 5.7.0 e seção de assets atualizada
+
+### Corrigido
+
+- **Agregado `geniuslib/static/static_data.json` desatualizado** — o client carregava um agregado com 98 tropas e 35 equipamentos enquanto os arquivos por seção já tinham 112/43; o agregado agora é regenerado a partir das seções e inclui todos os itens
+- **`__version__` divergente do `pyproject.toml`** — ambos agora reportam 5.7.0
+
 ## [5.6.1] — 2026-10-08
 
 ### Corrigido

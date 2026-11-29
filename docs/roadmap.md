@@ -1,6 +1,6 @@
 # Roadmap — GeniusLib
 
-> **Versão atual:** v5.5.0
+> **Versão atual:** v5.7.0
 > **Repositório:** https://github.com/AkumaHalls/GeniusLib
 
 ---
@@ -15,7 +15,7 @@
 
 ## O que GeniusLib já tem de único
 
-- ✅ **3000+ assets bundlados** — ícones WebP oficiais no pacote
+- ✅ **4600+ assets bundlados** — ícones WebP oficiais no pacote
 - ✅ **War/Raid/BattleLog Analytics** — análise embedada (new_stars, best_attack, etc.)
 - ✅ **Upgrade Tracker** — custo/tempo por TH
 - ✅ **Middleware Pipeline** — interceptação request/response

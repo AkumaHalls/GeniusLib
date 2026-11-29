@@ -9,7 +9,7 @@
 ---
 
 GeniusLib is a **fully async** Python wrapper for the official Clash of Clans API.
-It covers all 35 API endpoints and includes built-in analytics, events, middleware, CLI, and 3000+ game assets.
+It covers all 35 API endpoints and includes built-in analytics, events, middleware, CLI, and 4600+ game assets.
 
 ## Installation
 
@@ -39,7 +39,7 @@ asyncio.run(main())
 - **Raid analytics** — offensive/defensive breakdown, inactive detection
 - **Battle log analytics** — win rate, streaks, league progression
 - **Middleware pipeline** — intercept and transform HTTP requests
-- **3000+ game assets** — bundled WebP icons for troops, heroes, spells, equipment
+- **4600+ game assets** — bundled WebP icons for troops, heroes, spells, equipment
 - **CLI** — query players, clans, wars from the terminal
 - **Upgrade tracker** — cost and time estimation per Town Hall level
 - **Cache TTL** — automatic cache expiration with background sweep

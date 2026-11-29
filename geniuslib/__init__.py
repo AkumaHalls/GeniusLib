@@ -2,7 +2,7 @@
 # Based on coc.py v4.0.0 (MIT License, copyright (c) 2019-2020 mathsman5133)
 # (c) 2026 AkumaHalls / ClashGenius
 
-__version__ = "5.6.0"
+__version__ = "5.7.0"
 
 __all__ = [
     'AccountData', 'Achievement', 'ACHIEVEMENT_ORDER', 'ArmyRecipe',
