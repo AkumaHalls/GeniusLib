@@ -131,6 +131,7 @@ _BUILDING_COST_TABLE = {
         16: (16000000, 14000000, 0, 2246400),
         17: (20000000, 18000000, 0, 2592000),
         18: (24000000, 22000000, 0, 2937600),
+        19: (27000000, 0, 0, 1123200),
     },
     "Eagle Artillery": {
         1: (8000000, 0, 0, 864000),
@@ -276,6 +277,129 @@ _TH_MAX_LEVELS = {
 }
 
 
+def _static_levels(item) -> list[dict]:
+    """Retorna os niveis estaticos do item (vazio quando nao ha static data)."""
+    data = getattr(item, "_static_data", None)
+    if not data:
+        return []
+    return list(data.get("levels") or [])
+
+
+def get_max_level_for_townhall(item, townhall: int) -> Optional[int]:
+    """Maior nivel que ``item`` alcanca no Town Hall informado.
+
+    Usa ``get_max_level_for_townhall`` do modelo quando disponivel e cai para
+    ``required_townhall`` dos dados estaticos. Retorna ``None`` sem dados.
+    """
+    if townhall <= 0:
+        return None
+
+    method = getattr(item, "get_max_level_for_townhall", None)
+    if callable(method):
+        try:
+            value = method(townhall)
+        except Exception:
+            value = None
+        if value:
+            return int(value)
+
+    best = None
+    for level_data in _static_levels(item):
+        required = int(level_data.get("required_townhall") or 0)
+        if required <= townhall:
+            level = int(level_data.get("level") or 0)
+            if level:
+                best = level
+        else:
+            break
+    return best
+
+
+def _resource_bucket(item) -> str:
+    data = getattr(item, "_static_data", None) or {}
+    resource = str(data.get("upgrade_resource") or getattr(item, "upgrade_resource", "") or "")
+    resource = resource.lower()
+    if "dark" in resource:
+        return "dark_elixir"
+    if "gold" in resource:
+        return "gold"
+    return "elixir"
+
+
+def _static_upgrade_costs(
+    item,
+    item_type: str,
+    from_level: int,
+    to_level: int,
+) -> Optional[UpgradeCost]:
+    """Custo/tempo reais dos dados estaticos para o intervalo de niveis.
+
+    Buildings usam ``build_cost``/``build_time``; troops, spells, heroes e pets
+    usam ``upgrade_cost``/``upgrade_time``. Equipment (custos em ores) fica de
+    fora porque ``UpgradeCost`` nao modela minérios.
+    """
+    levels = _static_levels(item)
+    if not levels or item_type == "equipment":
+        return None
+
+    bucket = _resource_bucket(item)
+    name = getattr(item, "name", "Unknown")
+    gold = elixir = dark_elixir = time_seconds = 0
+    found = False
+
+    for level_data in levels:
+        level = int(level_data.get("level") or 0)
+        if not (from_level < level <= to_level):
+            continue
+
+        if item_type == "building":
+            cost = int(level_data.get("build_cost") or 0)
+            seconds = int(level_data.get("build_time") or 0)
+        else:
+            cost = level_data.get("upgrade_cost")
+            if isinstance(cost, dict):
+                continue
+            cost = int(cost or 0)
+            seconds = int(level_data.get("upgrade_time") or 0)
+
+        if not cost and not seconds:
+            continue
+
+        found = True
+        if bucket == "gold":
+            gold += cost
+        elif bucket == "dark_elixir":
+            dark_elixir += cost
+        else:
+            elixir += cost
+        time_seconds += seconds
+
+    if not found:
+        return None
+
+    return UpgradeCost(
+        name=name,
+        item_type=item_type,
+        from_level=from_level,
+        to_level=to_level,
+        gold=gold,
+        elixir=elixir,
+        dark_elixir=dark_elixir,
+        time_seconds=time_seconds,
+    )
+
+
+def _target_level(item, item_type: str, townhall: int, th_table: dict, api_max: int) -> int:
+    """Resolve o nivel alvo: static data > tabela hardcoded > maxLevel da API."""
+    name = getattr(item, "name", "Unknown")
+    static_max = get_max_level_for_townhall(item, townhall)
+    table_max = th_table.get(item_type, {}).get(name, {}).get(townhall)
+    target = static_max or table_max or api_max
+    if api_max:
+        target = min(target, api_max)
+    return int(target or 0)
+
+
 def _estimate_building_cost(name: str, from_level: int, to_level: int) -> List[UpgradeCost]:
     """Estimate cumulative cost for upgrading a building across levels."""
     upgrades = []
@@ -385,9 +509,24 @@ _DEFAULT_DAYS_PER_LEVEL = {
     "equipment": 3,
 }
 
-def _record_upgrade(summary, name: str, item_type: str, from_level: int, to_level: int):
+def _record_upgrade(
+    summary,
+    name: str,
+    item_type: str,
+    from_level: int,
+    to_level: int,
+    item=None,
+):
     """Record an upgrade into the summary, using cost tables or level info as fallback."""
-    costs = estimate_upgrade_cost(from_level, to_level, name, item_type)
+    costs = []
+    if item is not None:
+        static_cost = _static_upgrade_costs(item, item_type, from_level, to_level)
+        if static_cost is not None:
+            costs = [static_cost]
+
+    if not costs:
+        costs = estimate_upgrade_cost(from_level, to_level, name, item_type)
+
     if costs:
         for c in costs:
             summary.upgrades.append(c)
@@ -462,10 +601,9 @@ def get_th_upgrade_summary(
         name = getattr(b, "name", "Unknown")
         level = getattr(b, "level", 0)
         api_max = getattr(b, "max_level", 0)
-        th_max = th_table.get("building", {}).get(name, {}).get(effective_th, api_max)
-        target = min(th_max, api_max) if api_max else th_max
+        target = _target_level(b, "building", effective_th, th_table, api_max)
         if level < target:
-            _record_upgrade(summary, name, "building", level, target)
+            _record_upgrade(summary, name, "building", level, target, item=b)
 
     for collection, item_type in [
         (troops, "troop"), (heroes, "hero"),
@@ -475,10 +613,9 @@ def get_th_upgrade_summary(
             name = getattr(item, "name", "Unknown")
             level = getattr(item, "level", 0)
             api_max = getattr(item, "max_level", 0)
-            th_max = th_table.get(item_type, {}).get(name, {}).get(effective_th, api_max)
-            target = min(th_max, api_max) if api_max else th_max
+            target = _target_level(item, item_type, effective_th, th_table, api_max)
             if level < target:
-                _record_upgrade(summary, name, item_type, level, target)
+                _record_upgrade(summary, name, item_type, level, target, item=item)
 
     return summary
 

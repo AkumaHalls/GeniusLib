@@ -43,7 +43,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--version",
         default=None,
-        help="Version to fetch, e.g. 5.6.0. Defaults to the latest stable release.",
+        help="Version to fetch, e.g. 5.7.0. Defaults to the latest stable release.",
     )
     parser.add_argument(
         "--repo",
